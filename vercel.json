@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    { "source": "/panel", "destination": "/istek/panel", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/istek", "destination": "https://seyidcem-istek.vercel.app/istek" },
+    { "source": "/istek/:path*", "destination": "https://seyidcem-istek.vercel.app/istek/:path*" }
+  ]
+}
