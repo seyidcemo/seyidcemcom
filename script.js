@@ -40,3 +40,47 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => logoWrapper.classList.remove('logo--active'), 600);
   });
 });
+
+function applySite(s) {
+  const player = document.getElementById('youtube-player');
+  if (player && /^[\w-]{11}$/.test(s.video || '') && !player.src.includes(s.video)) {
+    player.src = `https://www.youtube.com/embed/${s.video}`;
+  }
+
+  [['btn-spotify', s.spotify], ['btn-apple-music', s.apple], ['btn-youtube-music', s.ytmusic]].forEach(([id, href]) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    if (typeof href === 'string' && href.startsWith('https://')) btn.href = href;
+    else btn.remove();
+  });
+  const buttons = document.querySelector('.buttons');
+  if (buttons && !buttons.querySelector('a')) buttons.remove();
+
+  const text = typeof s.announce === 'string' ? s.announce.trim() : '';
+  const video = document.querySelector('.video-wrapper');
+  if (!text || !video) return;
+  const bar = document.createElement('div');
+  bar.className = 'announce fade-in';
+  bar.style.setProperty('--delay', '0.2s');
+  const dot = document.createElement('span');
+  dot.className = 'announce__dot';
+  const label = document.createElement('span');
+  label.className = 'announce__text';
+  text.split(/\*([^*]+)\*/).forEach((part, i) => {
+    if (!part) return;
+    if (i % 2) {
+      const strong = document.createElement('strong');
+      strong.textContent = part;
+      label.append(strong);
+    } else {
+      label.append(part);
+    }
+  });
+  bar.append(dot, label);
+  video.before(bar);
+}
+
+fetch('/istek/api/site')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((s) => s && applySite(s))
+  .catch(() => {});
