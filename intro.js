@@ -1,6 +1,3 @@
-// Açılış animasyonu: hiper uzaya sıçrayış → S logosu ışık çizgilerinin ortasında yazılır →
-// hiper uzaydan çıkış: çizgiler yavaşlayıp sitenin gerçek yıldızlarına karışırken
-// S küçülüp logonun yerine süzülür ve gerçek logoyla yer değiştirir.
 (() => {
   const root = document.documentElement;
   if (!root.classList.contains('intro-playing')) return;
@@ -11,37 +8,30 @@
   const writer = SWriter.create(intro, 'intro__logo');
   const art = writer.svg;
 
-  const JUMP = 1100;     // yıldızların ışık çizgisine dönüşme süresi
-  const WRITE_AT = 450;  // sıçrayış başladıktan sonra yazımın başlaması
-  const WRITE = 2300;    // yazım süresi
-  const HOLD = 300;      // yazı bittikten sonra kısa bekleme
-  const MAX_WAIT = 1500; // arka plan videosu için en fazla ek bekleme
-  const EXIT = 1200;     // hiper uzaydan çıkış + logonun yerine süzülmesi
+  const JUMP = 1100;
+  const WRITE_AT = 450;
+  const WRITE = 2300;
+  const HOLD = 300;
+  const MAX_WAIT = 1500;
+  const EXIT = 1200;
 
-  // S'nin kenarlarını zeminden ayıran ince koyu gölge (style.css'teki .intro__logo ile aynı)
   const SHADOW = 'drop-shadow(0 2px 6px rgba(5, 10, 20, 0.7)) drop-shadow(0 0 18px rgba(5, 10, 20, 0.55))';
-  // Sitedeki logonun gölgesi (style.css'teki .logo --logo-shadow ile aynı), px cinsinden:
-  // [y kayması, bulanıklık, hale]
   const LOGO_SHADOW = [1, 2.5, 7];
-  // Süzülme sonunda S, scale(s) ile küçülmüş olur; filtre ölçekten önce uygulandığı için
-  // gölgeyi 1/s ile büyütürüz ki ekranda sitedeki logonun gölgesiyle birebir aynı görünsün
   const landedShadow = s => {
     const [y, blur, halo] = LOGO_SHADOW.map(v => v / s);
     return `drop-shadow(0 ${y}px ${blur}px rgba(5, 10, 20, 0.7)) drop-shadow(0 0 ${halo}px rgba(5, 10, 20, 0.55))`;
   };
 
-  // Yenilemede sayfa aşağıda kaldıysa logo ekran dışında olur; intro her zaman en üstten başlar
   history.scrollRestoration = 'manual';
   scrollTo(0, 0);
 
   const easeInCubic = k => k * k * k;
   const easeOutCubic = k => 1 - Math.pow(1 - k, 3);
 
-  // ---- Hiper uzay ----
   function createWarp() {
     const ctx = canvas.getContext('2d');
-    const K = 0.35;     // z = 1'deki yıldızların ekrana yayılımı
-    const TRAIL = 0.07; // hızla orantılı iz uzunluğu
+    const K = 0.35;
+    const TRAIL = 0.07;
     let w = 0, h = 0, stars = [], glow = null, core = null;
     let speed = 0, ramp = null, last = null, raf = 0;
 
@@ -57,12 +47,10 @@
       const n = Math.min(650, Math.round((w * h) / 1700));
       while (stars.length < n) stars.push(spawn(0.12 + Math.random() * 0.88));
       stars.length = n;
-      // Merkezde marka mavisi, kenarlarda sitenin gece mavisi
       glow = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w, h) / 2);
       glow.addColorStop(0, '#2A4F8C');
       glow.addColorStop(0.45, '#172D57');
       glow.addColorStop(1, '#0B1220');
-      // S'nin arkasında koyu, yumuşak bir çekirdek: ışık çizgileri harfin arkasında söner, S öne çıkar
       const r = art.getBoundingClientRect().width * 0.62;
       core = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, r);
       core.addColorStop(0, 'rgba(11, 18, 32, 0.62)');
@@ -98,7 +86,6 @@
         const [tx, ty] = project(s, Math.min(1.3, s.z + speed * TRAIL));
         const near = 1 - s.z;
         const a = Math.min(1, near * 1.5);
-        // Açık marka tonundan beyaza
         const r = 143 + (255 - 143) * s.tint, g = 176 + (255 - 176) * s.tint, b = 220 + (255 - 220) * s.tint;
         ctx.strokeStyle = `rgba(${r | 0}, ${g | 0}, ${b | 0}, ${a})`;
         ctx.lineWidth = 0.6 + near * 2;
@@ -124,7 +111,6 @@
 
   const warp = createWarp();
 
-  // ---- Akış ----
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const loaded = src => new Promise((resolve, reject) => {
     const img = new Image();
@@ -153,21 +139,18 @@
     const to = logo.getBoundingClientRect();
     const s = to.width / from.width;
     warp.rampTo(0.015, EXIT * 0.9, easeOutCubic);
-    // Süzülürken ekran dönerse / boyut değişirse hedef eskir: doğrudan gerçek logoya geç
     addEventListener('resize', finish, { once: true });
     intro.classList.add('intro--leaving');
-    root.classList.remove('intro-warping'); // arka plan videosu "varış" yakınlaşmasıyla yerine oturur
+    root.classList.remove('intro-warping');
     return art.animate(
       [
         { transform: 'none', filter: SHADOW },
-        // gölge yol boyunca sitedeki logonun gölgesine dönüşür; yer değiştirmede hiçbir şey değişmez
         { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${s})`, filter: landedShadow(s) },
       ],
       { duration: EXIT, easing: 'cubic-bezier(0.7, 0, 0.2, 1)', fill: 'forwards' },
     ).finished;
   }
 
-  // Dokununca / tıklayınca / tuşa basınca yazımı tamamla ve hemen çık
   let skip = false;
   const onSkip = () => { skip = true; };
   intro.addEventListener('click', onSkip);
